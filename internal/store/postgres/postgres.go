@@ -150,3 +150,16 @@ func (s *Store) UpdateProgress(ctx context.Context, id string, status task.Statu
 	}
 	return t, nil
 }
+
+// Delete removes a task. RowsAffected tells us whether anything matched, so a
+// missing task becomes task.ErrNotFound instead of a silent success.
+func (s *Store) Delete(ctx context.Context, id string) error {
+	tag, err := s.pool.Exec(ctx, `DELETE FROM tasks WHERE task_id = $1`, id)
+	if err != nil {
+		return mapErr(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return task.ErrNotFound
+	}
+	return nil
+}

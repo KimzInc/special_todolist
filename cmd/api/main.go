@@ -4,12 +4,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"os"
 
 	"github.com/KimzInc/special_todolist.git/internal/api"
-	"github.com/KimzInc/special_todolist.git/internal/store/memory"
 	"github.com/KimzInc/special_todolist.git/internal/store/postgres"
 	"github.com/gin-gonic/gin"
 )
@@ -26,23 +26,23 @@ func main() {
 func run() error {
 	ctx := context.Background()
 
-	// DATABASE_URL set -> PostgreSQL, otherwise the in-memory store.
-	// Assigning to api.TaskStore is also the compile-time check that each
-	// store has every method the handlers need.
-	var store api.TaskStore = memory.New()
-	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
-		pg, err := postgres.New(ctx, dsn)
-		if err != nil {
-			return fmt.Errorf("connect to postgres: %w", err)
-		}
-		defer pg.Close()
-		store = pg
-		log.Println("using PostgreSQL store")
-	} else {
-		log.Println("using in-memory store")
+	// Fail fast: without a database URL there is nothing to serve, and we
+	// would rather stop with a clear message than silently run on something else.
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		return errors.New("DATABASE_URL is not set (copy .env.example to .env, then: set -a; source .env; set +a)")
 	}
 
+	store, err := postgres.New(ctx, dsn)
+	if err != nil {
+		return fmt.Errorf("connect to postgres: %w", err)
+	}
+	defer store.Close()
+	log.Println("connected to PostgreSQL")
+
 	router := gin.Default()
+	// Passing store here is the compile-time check that *postgres.Store
+	// has every method api.TaskStore requires.
 	api.New(store).RegisterRoutes(router)
 
 	addr := "localhost:8080"

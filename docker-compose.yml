@@ -4,16 +4,18 @@ services:
     container_name: todo-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: todo
-      POSTGRES_PASSWORD: todo_dev_password # dev only
-      POSTGRES_DB: todo
+      POSTGRES_USER: ${DB_USER:-todo}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set - copy .env.example to .env}
+      POSTGRES_DB: ${DB_NAME:-todo}
     ports:
-      - "127.0.0.1:5434:5433" # host 5434, in case 5433 is already taken
+      # host:container. Postgres always listens on 5432 INSIDE the container;
+      # only the left-hand (host) number is yours to choose.
+      - "127.0.0.1:${DB_PORT:-5434}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U todo -d todo"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-todo} -d ${DB_NAME:-todo}"]
       interval: 5s
       timeout: 3s
       retries: 10

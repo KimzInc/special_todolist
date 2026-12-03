@@ -21,6 +21,7 @@ type TaskStore interface {
 	Get(ctx context.Context, id string) (task.Task, error)
 	Create(ctx context.Context, in task.NewTask) (task.Task, error)
 	UpdateProgress(ctx context.Context, id string, status task.Status, percent int) (task.Task, error)
+	Delete(ctx context.Context, id string) error
 }
 
 // Handler serves the task API.
@@ -43,6 +44,7 @@ func (h *Handler) RegisterRoutes(r gin.IRouter) {
 	r.POST("/tasks", h.createTask)
 	r.GET("/tasks/:id", h.getTask)
 	r.PATCH("/tasks/:id/progress", h.updateProgress)
+	r.DELETE("/tasks/:id", h.deleteTask)
 }
 
 // Request DTOs: the JSON shape clients send. They are separate from the
@@ -133,4 +135,14 @@ func (h *Handler) updateProgress(c *gin.Context) {
 		return
 	}
 	c.IndentedJSON(http.StatusOK, t)
+}
+
+// deleteTask removes a task. It answers 204 No Content on success and
+// 404 if the task does not exist (including a malformed id).
+func (h *Handler) deleteTask(c *gin.Context) {
+	if err := h.store.Delete(c.Request.Context(), c.Param("id")); err != nil {
+		respondError(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }

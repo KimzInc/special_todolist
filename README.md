@@ -82,3 +82,28 @@ go mod tidy
 go build ./...
 set -a; source .env; set +a # Go doesn't read .env itself; this exports it to your shell
 go run -race ./cmd/api
+
+# migrations issue
+
+# 1. Is the compose file next to the migrations folder, with both files in it?
+
+ls -la migrations/
+
+# 2. Did the container actually see them?
+
+docker compose exec db ls -la /docker-entrypoint-initdb.d
+
+# 3. Did Postgres run them? Look for "running /docker-entrypoint-initdb.d/..." lines
+
+docker compose logs db | grep -iE "initdb.d|skipping initialization|CREATE TABLE|ERROR"
+
+docker compose down -v
+chmod 644 migrations/\*.sql
+docker compose up -d --wait
+
+# Delete
+
+curl -i -X DELETE localhost:8080/tasks/<id> # 204
+curl -i localhost:8080/tasks/<id> # 404
+curl -i -X DELETE localhost:8080/tasks/<id> # 404 again
+curl -i -X DELETE localhost:8080/tasks/abc # 404, not 500
