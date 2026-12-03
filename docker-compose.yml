@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:17
+    container_name: todo-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: todo
+      POSTGRES_PASSWORD: todo_dev_password # dev only
+      POSTGRES_DB: todo
+    ports:
+      - "127.0.0.1:5434:5433" # host 5434, in case 5433 is already taken
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U todo -d todo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

@@ -1,0 +1,14 @@
+# local configuration (secrets)
+.env
+ 
+# build output
+/bin/
+*.exe
+*.test
+*.out
+ 
+# editor / OS
+.idea/
+.vscode/
+.DS_Store
+ 
